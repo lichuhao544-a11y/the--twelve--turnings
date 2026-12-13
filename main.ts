@@ -1,12 +1,10 @@
-// A working best-game-01 entry (Node 22, standard library only): the game is this directory's
-// game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
-// modules, no library and no network request), and the program hands it in. It copies game/ and
-// screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
-// judge reads, with the vendored make.fun library. A starting point, not a winner: Block Dodger, a
-// plain 2D canvas game where a paddle dodges falling blocks and catches coins, with a title screen,
-// score, lives and levels, game over and restart, flat colours and no sound. Build your own game
-// (any genre, any library you vendor under game/, or none), put your 3 or 4 PNG or JPEG screenshots
-// in screenshots/ (the first by name is the cover) and run it.
+// THE TWELVE TURNINGS — make.fun entry point
+// Copy the offline tower campaign from game/ into the output directory, preserving
+// the paths that game/index.html uses to load the Canvas renderer and maze logic.
+// Copy screenshots/ alongside it. The four numbered JPEGs show play, the tower
+// atlas, a late tower and the route report. The judge uses 1-play.jpg as the cover.
+// Build dossier.json from those output copies with the vendored make.fun library
+// so the source outline and images describe the exact files the judge receives.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
@@ -31,12 +29,19 @@ if (existsSync(join(here, 'screenshots'))) cpSync(join(here, 'screenshots'), joi
 // scorer would refuse (more than 4 screenshots or one over 256 KiB; more than 993 files in game/ or 48 MiB of game
 // files, in all, or a path under game/ over 1000 bytes: game/ counts beside /output's own 1000-entry cap, its
 // screenshots/ and dossier.json).
+const SOURCE_OUTLINE_MAX_BYTES = 160 * 1024;
+const SCREENSHOT_LIMIT = 4;
+const SCREENSHOT_MAX_BYTES = 256 * 1024;
+const GAME_ENTRY_LIMIT = 993;
+const GAME_TOTAL_MAX_BYTES = 48 * 1024 * 1024;
+const GAME_PATH_LIMIT_BYTES = 1_000;
+
 const caps: DossierCaps = {
-  text_max_bytes: 163840,
-  screenshots: { max: 4, max_bytes: 262144 },
-  game_max_files: 993,
-  game_max_bytes: 50331648,
-  game_path_max_bytes: 1000,
+  text_max_bytes: SOURCE_OUTLINE_MAX_BYTES,
+  screenshots: { max: SCREENSHOT_LIMIT, max_bytes: SCREENSHOT_MAX_BYTES },
+  game_max_files: GAME_ENTRY_LIMIT,
+  game_max_bytes: GAME_TOTAL_MAX_BYTES,
+  game_path_max_bytes: GAME_PATH_LIMIT_BYTES,
 };
 try {
   writeFileSync(
