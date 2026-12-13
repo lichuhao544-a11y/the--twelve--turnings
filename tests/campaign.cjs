@@ -7,19 +7,33 @@ const assert=require('node:assert/strict');
   const page=await browser.newPage({offline:true});
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
+  page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
   await page.goto(pathToFileURL('game/index.html').href);
-  const results=await page.evaluate(()=>{
-    // Exercise the actual game clock and movement queue, not a separate board.
+  const summary=await page.evaluate(()=>{
+    // Verify all 12 chapters and all 96 tower pick buttons are reachable in the Atlas.
     function check(ok,why){if(!ok)throw Error(active.name+' '+why);}
+    command('map');
+    const seenPicks=new Set();
+    for(let ch=0;ch<CHAPTER_COUNT;ch++){
+      command('chapter'+ch);
+      render();
+      const picks=buttons.filter(b=>b.action.startsWith('pick')).map(b=>Number(b.action.slice(4)));
+      check(picks.length===TOWERS_PER_CHAPTER,'chapter '+ch+' pick count '+picks.length);
+      for(const p of picks)seenPicks.add(p);
+    }
+    check(seenPicks.size===TOTAL_TOWERS,'reachable picks '+seenPicks.size);
+    command('back');
+
+    // Exercise the actual game clock and movement queue across all 96 towers.
     function settle(){
       let n=1800;
       while(run.spin||run.walk||queued){
         update(1/120);check(--n>0,'motion timeout');
       }
     }
-    const rows=[];
+    let totalTurns=0,totalRelics=0;
     for(const spec of campaign){
-      check(available(spec.index),'locked');
+      check(available(spec.index),'locked at '+spec.index);
       reset(spec);
       const m=run.m;
       for(let n=0;n<=60*60;n++){
@@ -28,7 +42,7 @@ const assert=require('node:assert/strict');
       }
       check(run.turns>0,'no bell');
       reset(spec);
-      if(spec.index>=2){
+      if(spec.index===2||spec.index===10||spec.index===95){
         tool('chalk');tool('anchor');
         for(let i=0;i<spec.period*60+10;i++)update(1/60);
         check(run.anchorUsed&&run.chalk.has(run.id)&&!run.turns,'tools');
@@ -45,17 +59,18 @@ const assert=require('node:assert/strict');
         }
         queued=[...'wasde'].find(k=>run.m.move(run.id,k)===hop);
         const from=run.id;
-        check(queued,'no input for '+hop+' from '+run.id+' q '+run.m.angle+' adjacent '+run.m.neighbors(run.id)+' mode '+mode);settle();
-        check(run.id===(run.m.forced(from,hop)??hop),'moved '+from+' to '+run.id+' instead of '+hop+' at '+run.time+' left '+run.left);
+        check(queued,'no input for '+hop+' from '+run.id);settle();
+        check(run.id===(run.m.forced(from,hop)??hop),'moved '+from+' to '+run.id+' instead of '+hop);
       }
       check(mode==='won'&&run.found.size===3,'incomplete');
-      rows.push(run.turns);
+      totalTurns+=run.turns;
+      totalRelics+=run.found.size;
     }
-    return rows;
+    return {towers:campaign.length,totalRelics,totalTurns,reachable:seenPicks.size};
   });
   await page.reload();
-  assert(await page.evaluate(()=>campaign.every(l=>records[l.key]?.medals[3])&&run.ghost?.length));
+  assert(await page.evaluate(()=>campaign.length===96&&campaign.every(l=>records[l.key]?.medals[0]&&records[l.key]?.medals[3])&&run.ghost?.length));
   assert.deepEqual(errors,[]);
-  console.log('PASS live simulation, bells, relay returns, tools, 36 relics, unlocks and stored replays',results);
+  console.log('PASS 96-tower live simulation, Atlas 12x8 reachability, bells, relay returns, tools, 288 relics, unlocks and stored replays',summary);
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -3,10 +3,11 @@ const lands=['SUN COURTS','TIDAL ISLES','ICE GARDENS','VINE TEMPLES'];
 const hues=['#b77421','#107e89','#5367a0','#388157'];
 let previousMode='play';
 function progress(i){
-  if(fixed&&shot==='campaign')return i<8?[true,true,i%3!==0,i%4!==2]:[];
+  if(fixed&&shot==='campaign')return i<68?[true,true,i%3!==0,i%4!==2]:[];
   return records[campaign[i]?.key]?.medals||[];
 }
 const available=i=>i===0||!!progress(i-1)[0];
+const chapterOf=i=>Math.floor(Math.max(0,Math.min(campaign.length-1,i))/TOWERS_PER_CHAPTER);
 function navigate(name){
   if(name==='map'||name==='help'){
     previousMode=mode;mode=name;held=queued='';return true;
@@ -14,7 +15,7 @@ function navigate(name){
   if(name==='back'){mode=previousMode;return true;}
   if(name==='next'){
     if(active.kind==='endless')reset(challenge('endless',active.origin,active.round+1));
-    else if(active.kind||active.index===11){previousMode='won';mode='map';}
+    else if(active.kind||active.index===campaign.length-1){previousMode='won';mode='map';}
     else reset(campaign[active.index+1]);
     return true;
   }
@@ -22,9 +23,23 @@ function navigate(name){
     const seed=name==='daily'?Number(new Date().toISOString().slice(0,10).replaceAll('-','')):Math.floor(Date.now()%1000000);
     reset(challenge(name,seed));return true;
   }
+  if(name==='prevChapter'||name==='nextChapter'){
+    const cur=chapterOf(selected);
+    const next=(cur+(name==='nextChapter'?1:CHAPTER_COUNT-1))%CHAPTER_COUNT;
+    selected=next*TOWERS_PER_CHAPTER;
+    return true;
+  }
+  if(name.startsWith('chapter')){
+    const ch=Number(name.slice(7));
+    if(ch>=0&&ch<CHAPTER_COUNT)selected=ch*TOWERS_PER_CHAPTER;
+    return true;
+  }
   if(name.startsWith('pick')){
     const i=Number(name.slice(4));
-    if(available(i))reset(campaign[i]);
+    if(i>=0&&i<campaign.length){
+      selected=i;
+      if(available(i))reset(campaign[i]);
+    }
     return true;
   }
   return false;
@@ -32,7 +47,9 @@ function navigate(name){
 function menuKeys(code){
   if(mode==='map'){
     const delta={ArrowRight:1,ArrowLeft:-1,ArrowUp:-4,ArrowDown:4}[code];
-    if(delta){selected=Math.max(0,Math.min(11,selected+delta));render();}
+    if(delta){selected=Math.max(0,Math.min(campaign.length-1,selected+delta));render();}
+    if(code==='KeyQ'||code==='BracketLeft'||code==='PageUp')command('prevChapter');
+    if(code==='KeyE'||code==='BracketRight'||code==='PageDown')command('nextChapter');
     if(code==='Enter')command('pick'+selected);
     if(code==='Escape'||code==='KeyT')command('back');
     if(code==='KeyD')command('daily');
@@ -83,31 +100,71 @@ function miniature(x,y,i){
 }
 function campaignScreen(){
   vista();
-  wordmark(231,102,.93);
-  label('Tower Atlas',817,84,53,ink,'center',serif);
-  label('SELECT A TOWER   /   ARROWS + ENTER',817,134,14,teal,'center',sans,700,2);
-  const n=campaign.reduce((s,l,i)=>s+progress(i).filter(Boolean).length,0);
-  paper(1193,35,340,110);
-  icon('relic',1242,90,gold,1.5);
-  label(n+' / 48  MEDALS',1385,91,23,ink,'center',serif);
-  paper(72,175,1456,561);
-  for(let i=0;i<12;i++){
-    const x=278+i%4*347,y=282+Math.floor(i/4)*169;
+  wordmark(231,100,.91);
+  label('Tower Atlas',800,72,50,ink,'center',serif);
+  label(CHAPTER_COUNT+' CHAPTERS  ·  '+TOTAL_TOWERS+' TOWERS  ·  '+TOTAL_FLOORS+' FLOORS   /   ARROWS + ENTER',800,124,13.5,teal,'center',sans,700,1.4);
+  const medals=campaign.reduce((s,l,i)=>s+progress(i).filter(Boolean).length,0);
+  const cleared=campaign.reduce((s,l,i)=>s+(progress(i)[0]?1:0),0);
+  paper(1165,28,368,114);
+  icon('relic',1209,75,gold,1.45);
+  label(medals+' / '+TOTAL_MEDALS+'  MEDALS',1365,71,22,ink,'center',serif);
+  label(cleared+' / '+TOTAL_TOWERS+' TOWERS  ·  '+TOTAL_RELICS+' RELICS',1365,110,12.5,teal,'center',sans,700,.7);
+
+  paper(72,162,1456,584);
+  const chIndex=chapterOf(selected);
+  const chInfo=CHAPTERS[chIndex];
+  const chStart=chIndex*TOWERS_PER_CHAPTER;
+
+  // 12 chapter tabs across the top of the Atlas panel
+  for(let ch=0;ch<CHAPTER_COUNT;ch++){
+    const info=CHAPTERS[ch],start=ch*TOWERS_PER_CHAPTER,c=hues[info.biome];
+    const x=100+ch*117,y=186,w=110,h=58,cx=x+w/2,cy=y+h/2;
+    let done=0;
+    for(let k=0;k<TOWERS_PER_CHAPTER;k++)if(progress(start+k)[0])done++;
+    const unlocked=available(start);
+    const activeTab=ch===chIndex;
+    const hoverTab=!fixed&&Math.abs(pointer.x-cx)<w/2&&Math.abs(pointer.y-cy)<h/2;
+    const fill=activeTab?c:hoverTab?'#fee6af':unlocked?'#fff7df':'#efe5cb';
+    const edge=activeTab?'#754720':hoverTab?'#bd842e':unlocked?c:'#b9ab8d';
+    plate(x,y,w,h,8,fill,edge,activeTab?2.2:1.4);
+    if(!activeTab)rect(x+8,y+3,w-16,4,unlocked?c:'#b4aa93',2);
+    label(info.roman,cx,y+23,18,activeTab?cream:unlocked?ink:'#7b817b','center',serif,700);
+    label(done+'/'+TOWERS_PER_CHAPTER,cx,y+44,12,activeTab?'#fff3c7':unlocked?c:'#8a8c84','center',sans,700,.5);
+    buttons.push({x:cx,y:cy,w,h,action:'chapter'+ch});
+  }
+  rule(800,257,1380);
+
+  // Active chapter bar + previous/next chapter controls
+  control(184,296,162,38,'prevChapter','◀  PREV [Q]','',false);
+  control(1416,296,162,38,'nextChapter','NEXT [E]  ▶','',false);
+  let chMedals=0;
+  for(let k=0;k<TOWERS_PER_CHAPTER;k++)chMedals+=progress(chStart+k).filter(Boolean).length;
+  const chColor=hues[chInfo.biome];
+  label('CHAPTER '+chInfo.roman+' / XII  —  '+chInfo.title.toUpperCase(),800,287,23,ink,'center',serif,700,.6);
+  label(lands[chInfo.biome]+'   ·   TOWERS '+String(chStart+1).padStart(2,'0')+'–'+String(chStart+TOWERS_PER_CHAPTER).padStart(2,'0')+' OF '+TOTAL_TOWERS+'   ·   '+chInfo.grid+'×'+chInfo.grid+' GRID   ·   '+chMedals+' / '+(TOWERS_PER_CHAPTER*MEDALS_PER_TOWER)+' MEDALS',800,316,13,chColor,'center',sans,700,1);
+
+  // 8 towers of the active chapter (4 columns x 2 rows)
+  for(let slot=0;slot<TOWERS_PER_CHAPTER;slot++){
+    const i=chStart+slot;
+    const x=278+slot%4*347,y=440+Math.floor(slot/4)*184;
     const l=campaign[i],pr=progress(i),c=hues[l.biome];
     const lit=selected===i||(!fixed&&Math.abs(pointer.x-x)<155&&Math.abs(pointer.y-y)<80);
     if(lit)plate(x-163,y-83,326,162,16,'#fee6af','#bd842e',2);
-    else if(i<8)rect(x-141,y+81,282,1,'#d6b674');
+    else if(slot<4)rect(x-141,y+90,282,1,'#d6b674');
     miniature(x-91,y+18,i);
-    label(String(i+1).padStart(2,'0')+'   '+lands[l.biome],x+57,y-46,13,c,'center',sans,700,.8);
-    label(l.name,x+57,y-12,23,available(i)?ink:'#727972','center',serif);
+    const num=String(i+1).padStart(2,'0');
+    label(num+' / '+TOTAL_TOWERS+'   '+lands[l.biome],x+57,y-50,12,c,'center',sans,700,.7);
+    label(l.name,x+57,y-17,l.name.length>15?19:22,available(i)?ink:'#727972','center',serif);
     const earned=pr.filter(Boolean).length;
-    for(let j=0;j<3;j++)star(x+3+j*26,y+27,12,j<Math.min(3,earned)?'#e99925':'#d8c9ac',5,.51);
-    label(earned+' / 4',x+118,y+29,16,ink);
-    buttons.push({x,y,w:320,h:155,action:'pick'+i});
+    for(let j=0;j<3;j++)star(x+3+j*26,y+19,11.5,j<Math.min(3,earned)?'#e99925':'#d8c9ac',5,.51);
+    label(earned+' / 4',x+118,y+21,15.5,ink);
+    const tag='PAR '+l.par.turns+'T  ·  '+(l.engines.length?l.engines.length+' ENG':'CORE')+(l.loop?' · RELAY':'');
+    label(tag,x+57,y+53,11.5,available(i)?teal:'#7f857e','center',sans,700,.6);
+    buttons.push({x,y,w:326,h:162,action:'pick'+i});
   }
-  control(418,811,282,69,'daily','DAILY','D');
-  control(800,811,282,69,'endless','ENDLESS','N');
-  control(1182,811,282,69,'back','BACK','ESC',false);
+  control(418,816,282,68,'daily','DAILY','D');
+  control(800,816,282,68,'endless','ENDLESS','N');
+  control(1182,816,282,68,'back','BACK','ESC',false);
 }
 function guide(){
   buttons.length=0;
@@ -121,9 +178,9 @@ function guide(){
     'Black stone stays fixed. Brass turns with you. The bell follows your occupied floor.',
     'Before the first crank it swings I between 0° and 270°. After that it turns clockwise.',
     'Relay towers require II’s switch, a return to I, then a full turn cycle to restore the bridge.',
-    'T opens the atlas. C marks a tile from tower 2. Shift skips one bell from tower 3.'
+    'T opens the 96-tower atlas (Q / E switch chapters). C marks tiles from tower 2; Shift anchors from 3.'
   ];
-  lines.forEach((s,i)=>label(s,800,161+i*32,17,ink,'center',sans,500));
+  lines.forEach((s,i)=>label(s,800,161+i*32,16.5,ink,'center',sans,500));
   rule(800,384,846);
   label('ROUTE ENGINES   /   ACTIVE IN TEAL',800,413,16,gold,'center',sans,700,1.6);
   Object.entries(engineBook).forEach(([kind,[name,text,c,s]],i)=>{
@@ -137,7 +194,10 @@ function reportScreen(){
   vista();
   const par=run.par,m=run.m;
   label('Shrine reached',800,76,54,ink,'center',serif);
-  label(active.name.toUpperCase()+'    /    ROUTE REPORT',800,133,17,teal,'center',sans,700,2);
+  const sub=active.kind
+    ? active.name.toUpperCase()+'    /    ROUTE REPORT'
+    : 'CH '+active.chapterRoman+' · TOWER '+String(active.index+1).padStart(2,'0')+' / '+TOTAL_TOWERS+'   ·   '+active.name.toUpperCase()+'   /   ROUTE REPORT';
+  label(sub,800,133,16,teal,'center',sans,700,1.8);
   paper(79,181,425,551);
   label('Run ledger',291,238,31,ink,'center',serif);
   stats(run,289,307);
@@ -169,5 +229,5 @@ function reportScreen(){
   }
   control(441,813,260,66,'map','ATLAS','T',false);
   control(800,813,260,66,'restart','REPLAY','R',false);
-  control(1159,813,260,66,'next',active.kind==='daily'||active.index===11&&!active.kind?'ATLAS':'NEXT','ENTER');
+  control(1159,813,260,66,'next',active.kind==='daily'||(active.index===campaign.length-1&&!active.kind)?'ATLAS':'NEXT','ENTER');
 }

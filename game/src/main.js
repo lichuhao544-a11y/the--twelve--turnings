@@ -199,7 +199,7 @@ function tick(now){
   requestAnimationFrame(tick);
 }
 function pose(){
-  if(shot==='campaign'){mode='map';selected=8;return;}
+  if(shot==='campaign'){mode='map';selected=68;return;}
   const m=run.m;
   function settle(){
     let guard=1500;
@@ -222,10 +222,10 @@ function pose(){
       for(const goal of [40,52])for(const id of m.path(run.id,goal)){step(id);settle();}
       break;
     }
-    if(shot==='late'&&run.id===108)break;
+    if(shot==='late'&&run.id===128)break;
   }
   run.message='';
 }
-reset(shot==='late'?campaign[11]:campaign[0]);if(fixed)pose();
+reset(shot==='late'?campaign[campaign.length-1]:campaign[0]);if(fixed)pose();
 addEventListener('resize',resize);
 resize();requestAnimationFrame(tick);

@@ -37,8 +37,12 @@ function interfacePanel(){
   const f=FLOOR(run.id),x=175,z=1425;
   wordmark(x,139,.99);
   paper(27,237,296,337);
-  label(active.name.toUpperCase(),x,279,16,gold,'center',sans,700,1.2);
-  label('Floor  '+romans[f]+'   ·   '+run.m.angle[f]*90+'°',x,319,29,ink,'center',serif);
+  const badgeTag=active.kind
+    ? (active.kind==='daily'?'DAILY CHALLENGE':'ENDLESS ORBIT')
+    : ('CH '+active.chapterRoman+'  ·  TOWER '+String(active.index+1).padStart(2,'0')+' / '+TOTAL_TOWERS);
+  label(badgeTag,x,262,11.5,teal,'center',sans,700,1.1);
+  label(active.name.toUpperCase(),x,286,active.name.length>15?14.5:16,gold,'center',sans,700,1.1);
+  label('Floor  '+romans[f]+'   ·   '+run.m.angle[f]*90+'°',x,321,28,ink,'center',serif);
   rule(x,346,226);stats(run,x,383);
   control(x,644,290,78,'turn',c=>{
     icon('turn',-107,0,c,1.2);

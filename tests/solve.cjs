@@ -2,13 +2,37 @@ const assert=require('node:assert/strict');
 const {tower,directions,FLOOR}=require('../game/src/tower');
 const levels=require('../game/src/campaign'),solve=require('../game/src/solver');
 const engineKinds=new Set();
+const seenNames=new Set();
+const expectedPrimes=[
+  ['Sun Court',176],['Meridian Steps',328],['Amber Orrery',514],
+  ['Tidal Arcade',948],['Pearl Reach',1201],['Echo Harbour',2055],
+  ['Frostglass',3376],['North Spire',3742],['Crystal Choir',4567],
+  ['Laurel Rise',5037],['Hanging Vale',6089],['Verdant Crown',7340]
+];
+assert.equal(levels.length,96);
+assert.equal(levels.CHAPTER_COUNT,12);
+assert.equal(levels.TOWERS_PER_CHAPTER,8);
+assert.equal(levels.TOTAL_FLOORS,384);
+assert.equal(levels.TOTAL_RELICS,288);
+assert.equal(levels.TOTAL_MEDALS,384);
+let totalOrientations=0,totalRelics=0,totalFloors=0;
 for(const spec of levels){
+assert(!seenNames.has(spec.name),'duplicate tower name: '+spec.name);
+assert(!/^tower\s*\d+$/i.test(spec.name),'numbered placeholder name: '+spec.name);
+seenNames.add(spec.name);
+if(spec.slot===0){
+  const [pName,pSeed]=expectedPrimes[spec.chapter];
+  assert.equal(spec.name,pName);
+  assert.equal(spec.seed,pSeed);
+}
 const m=tower(spec);
-const main=new Set(solve(m).actions);
 const par=solve(m),full=solve(m,{collect:true});
+const main=new Set(par.actions);
 assert.equal(solve(m,{turns:false}),null);
 assert(par.turns>=2&&full.turns>par.turns);
 assert.equal(par.turns,spec.locks.reduce((a,b)=>a+b)+(spec.loop?4:0));
+assert.equal(par.turns,spec.par.turns);
+assert.equal(par.steps,spec.par.minSteps);
 assert.equal(m.path(m.start,m.stair(0)[0]).length,3);
 for(let sec=0;sec<=60;sec++){
   m.angle[0]=Math.floor(sec/spec.period)%2?3:0;
@@ -17,6 +41,7 @@ for(let sec=0;sec<=60;sec++){
 }
 m.angle.fill(0);
 assert.equal(m.relics.length,3);
+totalRelics+=m.relics.length;
 for(const i of m.relics){
   assert(!main.has(i));
   assert.equal(m.passages[i].size,1);
@@ -34,6 +59,7 @@ for(const e of m.engines){
 m.angle.fill(0);
 const size=spec.n**2;
 for(let f=0;f<4;f++){
+  totalFloors++;
   const layouts=new Set();
   for(let q=0;q<4;q++){
     m.angle[f]=q;
@@ -46,6 +72,7 @@ for(let f=0;f<4;f++){
   assert.equal(layouts.size,4);m.angle[f]=0;
 }
 for(let i=0;i<256;i++){
+  totalOrientations++;
   m.angle.forEach((_,f)=>m.angle[f]=(i>>(f*2))&3);
   for(let f=0;f<3;f++){
     const [a,b]=m.stair(f);
@@ -63,7 +90,9 @@ for(const hop of full.actions){
   id=m.forced(id,hop)??hop;m.enter(id);
 }
 assert.equal(returned,!!spec.loop);assert.equal(id,m.goal);
-console.log(spec.name,par.turns,par.steps,full.turns);
 }
 assert.equal(engineKinds.size,8);
-console.log('PASS 12 towers, 3072 orientations, no static ascent, 60s manual lock, 8 engines, 36 relics');
+assert.equal(totalFloors,384);
+assert.equal(totalRelics,288);
+assert.equal(totalOrientations,24576);
+console.log('PASS 96 towers (12 chapters x 8), 384 floors, 24576 orientations, no static ascent, 60s manual lock, 8 engines, 288 relics, 384 medals');
