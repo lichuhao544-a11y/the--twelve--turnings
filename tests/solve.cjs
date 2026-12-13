@@ -1,6 +1,7 @@
 const assert=require('node:assert/strict');
 const {tower,directions,FLOOR}=require('../game/src/tower');
 const levels=require('../game/src/campaign'),solve=require('../game/src/solver');
+const {LEGACY_12_SIG,EXPANDED_96_SIG,detectLegacyLayout}=require('../game/src/records');
 const engineKinds=new Set();
 const seenNames=new Set();
 const seenKeys=new Set();
@@ -122,4 +123,16 @@ for(let day=0;day<365;day++){
   }
 }
 assert(dailyMirrors>0);
-console.log('PASS 96 towers (12 chapters x 8), 384 floors, 24576 orientations, no static ascent, 60s manual lock, 8 engines, 288 relics, 384 medals, 365 daily seeds ('+dailyMirrors+' mirrors)');
+// Verify legacy 12-tower vs 96-tower v2 save signatures match live tower() output.
+for(let k=1;k<12;k++){
+  const m96=tower(levels[k]);
+  assert.deepEqual(EXPANDED_96_SIG[k],[m96.start,m96.goal],'96 sig k='+k);
+  const m12=tower(levels[k*8]);
+  assert.deepEqual(LEGACY_12_SIG[k],[m12.start,m12.goal],'12 sig k='+k);
+  assert.notDeepEqual(EXPANDED_96_SIG[k],LEGACY_12_SIG[k],'distinct sig k='+k);
+}
+assert.equal(detectLegacyLayout({'court-0':{trace:[[0,14]]},'court-12':{trace:[[0,18]]}}),'96');
+assert.equal(detectLegacyLayout({'court-0':{trace:[[0,14]]},'court-1':{trace:[[0,19],[10,129]]}}),'96');
+assert.equal(detectLegacyLayout({'court-0':{trace:[[0,14]]},'court-1':{trace:[[0,24],[10,129]]}}),'12');
+assert.equal(detectLegacyLayout({'court-0':{trace:[[0,14]]},'court-1':{trace:[[0,14]]}}),'12');
+console.log('PASS 96 towers (12 chapters x 8), 384 floors, 24576 orientations, no static ascent, 60s manual lock, 8 engines, 288 relics, 384 medals, 365 daily seeds ('+dailyMirrors+' mirrors), v2 layout signatures');

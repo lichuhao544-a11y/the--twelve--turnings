@@ -1,8 +1,6 @@
 'use strict';
 const hits=[],bridgeHits=[];
-const shot=new URLSearchParams(location.search).get('shot');
 let PERIOD=12,selected=0,active=campaign[0];
-const previewShot=['campaign','report','play','late'].includes(shot);
 let hover=null,run,mode,scale,last=0,queued='',held='',fixed=previewShot;
 function reset(spec=active){
   active=spec;selected=spec.index;PERIOD=spec.period;
@@ -162,6 +160,8 @@ function select(e){
   if(action||mode!=='play')return action;
   if(x>1320&&x<1530&&y>211&&y<421&&!run.spin)
     return {id:run.m.on(FLOOR(run.id),Math.floor((x-1320)*N/210),Math.floor((y-211)*N/210))};
+  const [px,py]=screen(run.id);
+  if(Math.abs(px-x)/X+Math.abs(py-y)/Y<=6.06/N)return {id:run.id};
   const [gx,gy]=screen(run.m.goal);
   if(Math.abs(x-gx)<31&&y<gy&&y>gy-105)return {id:run.m.goal};
   for(const id of run.m.relics){

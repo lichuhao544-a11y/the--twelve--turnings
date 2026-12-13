@@ -1,22 +1,56 @@
 'use strict';
-const saveKey='twelve-tower-v3';
+const shot=new URLSearchParams(typeof location!=='undefined'?location.search:'').get('shot');
+const previewShot=['campaign','report','play','late'].includes(shot);
+const saveKey='twelve-tower-v4';
+const prevSaveKey='twelve-tower-v3';
 const legacySaveKey='twelve-tower-v2';
+// Verified [start, goal] tile signatures for k=1..11 distinguishing 12-tower legacy saves from 96-tower v2 saves.
+const LEGACY_12_SIG={1:[24,129],2:[25,129],3:[24,129],4:[34,129],5:[7,129],6:[22,171],7:[38,171],8:[28,171],9:[38,171],10:[28,171],11:[38,171]};
+const EXPANDED_96_SIG={1:[19,129],2:[18,129],3:[9,129],4:[2,129],5:[27,129],6:[25,129],7:[27,129],8:[24,129],9:[19,129],10:[18,129],11:[14,129]};
+function detectLegacyLayout(old){
+  let votes96=0,votes12=0;
+  for(const [k,v] of Object.entries(old)){
+    const m=/^court-(\d+)$/.exec(k);
+    if(!m)continue;
+    const n=Number(m[1]);
+    if(n>=12)return '96';
+    if(n<1||!v?.trace?.length)continue;
+    const first=v.trace[0]?.[1],last=v.trace[v.trace.length-1]?.[1];
+    const s96=EXPANDED_96_SIG[n],s12=LEGACY_12_SIG[n];
+    const is96=first===s96[0]&&(v.trace.length===1||last===s96[1]);
+    const is12=first===s12[0]&&(v.trace.length===1||last===s12[1]);
+    if(is96&&!is12)votes96++;
+    else if(is12&&!is96)votes12++;
+  }
+  return votes96>votes12?'96':'12';
+}
 function loadRecords(){
+  if(typeof localStorage==='undefined')return {};
   try{
     const raw=localStorage.getItem(saveKey);
     if(raw)return JSON.parse(raw)||{};
     const legacy=localStorage.getItem(legacySaveKey);
-    if(!legacy)return {};
-    const old=JSON.parse(legacy)||{},migrated={};
-    for(const [k,v] of Object.entries(old)){
-      const m=/^court-(\d+)$/.exec(k);
-      if(m){
-        const idx=Number(m[1])*TOWERS_PER_CHAPTER;
-        if(campaign[idx])migrated[campaign[idx].key]=v;
-      }else migrated[k]=v;
+    if(legacy){
+      const old=JSON.parse(legacy)||{},migrated={};
+      const layout=detectLegacyLayout(old);
+      for(const [k,v] of Object.entries(old)){
+        const m=/^court-(\d+)$/.exec(k);
+        if(m){
+          const n=Number(m[1]);
+          const idx=layout==='96'?n:n*TOWERS_PER_CHAPTER;
+          if(campaign[idx])migrated[campaign[idx].key]=v;
+        }else migrated[k]=v;
+      }
+      if(!previewShot){try{localStorage.setItem(saveKey,JSON.stringify(migrated));}catch{}}
+      return migrated;
     }
-    try{localStorage.setItem(saveKey,JSON.stringify(migrated));}catch{}
-    return migrated;
+    const prev=localStorage.getItem(prevSaveKey);
+    if(prev){
+      const parsed=JSON.parse(prev)||{};
+      if(!previewShot){try{localStorage.setItem(saveKey,JSON.stringify(parsed));}catch{}}
+      return parsed;
+    }
+    return {};
   }catch{return {};}
 }
 let records=loadRecords();
@@ -96,3 +130,4 @@ function tool(which){
     tell(run.anchor===null?'Anchor lifted':'Next bell on this floor blocked');
   }
 }
+if(typeof module!=='undefined')module.exports={LEGACY_12_SIG,EXPANDED_96_SIG,detectLegacyLayout};
