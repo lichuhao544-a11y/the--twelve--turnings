@@ -69,8 +69,18 @@ const assert=require('node:assert/strict');
     return {towers:campaign.length,totalRelics,totalTurns,reachable:seenPicks.size};
   });
   await page.reload();
-  assert(await page.evaluate(()=>campaign.length===96&&campaign.every(l=>records[l.key]?.medals[0]&&records[l.key]?.medals[3])&&run.ghost?.length));
+  const persisted=await page.evaluate(()=>{
+    let exactTraces=0;
+    for(const l of campaign){
+      const rec=records[l.key];
+      if(!rec?.medals?.[0]||!rec?.medals?.[3])return {ok:false,why:'missing medal '+l.key};
+      if(verifyTraceForSpec(rec,l)!=='exact')return {ok:false,why:'trace mismatch '+l.key};
+      exactTraces++;
+    }
+    return {ok:campaign.length===96&&exactTraces===96&&!!run.ghost?.length&&!!localStorage.getItem('twelve-tower-v5'),exactTraces};
+  });
+  assert(persisted.ok,'reload persistence failed: '+JSON.stringify(persisted));
   assert.deepEqual(errors,[]);
-  console.log('PASS 96-tower live simulation, Atlas 12x8 reachability, bells, relay returns, tools, 288 relics, unlocks and stored replays',summary);
+  console.log('PASS 96-tower live simulation, Atlas 12x8 reachability, bells, relay returns, tools, 288 relics, unlocks, 96/96 exact trace checks and v5 stored replays',summary);
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
