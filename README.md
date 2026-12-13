@@ -1,4 +1,9 @@
-# THE TWELVE TURNINGS
+# the--twelve--turnings
+
+[![make.fun · best-maze-game-20261212-1200](https://make.fun/badge/best-maze-game-20261212-1200.svg)](https://make.fun/bounty/best-maze-game-20261212-1200?utm_source=github&utm_medium=readme&utm_campaign=best-maze-game-20261212-1200)
+[![rank](https://make.fun/badge/best-maze-game-20261212-1200/lichuhao544-a11y/the--twelve--turnings/rank.svg)](https://make.fun/bounty/best-maze-game-20261212-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-maze-game-20261212-1200)
+[![reward](https://make.fun/badge/best-maze-game-20261212-1200/lichuhao544-a11y/the--twelve--turnings/reward.svg)](https://make.fun/bounty/best-maze-game-20261212-1200?utm_source=github&utm_medium=readme&utm_campaign=best-maze-game-20261212-1200)
+
 
 THE TWELVE TURNINGS — the maze turns under you: 12 named labyrinths, 4 turning floors, 8 route-changing engines, 36 relics, 48 medals, ghost replays, route reports
 
@@ -85,3 +90,6 @@ THE TWELVE TURNINGS — the maze turns under you: 12 named labyrinths, 4 turning
 - 如需本地 HTTP 预览，在此目录执行 `node serve.ts`，打开 `http://localhost:8080/?shot=play`。
 - 原始 kit 的 main.ts 和 vendor/makefun-game.ts 保留原字节。PowerShell 打包命令为 `$env:MAKEFUN_OUTPUT_DIR='out'; node main.ts`。Windows 的 Node 22 在含中文的路径下执行原版 cpSync 可能异常退出。本地中文路径用 Node 24，Node 22 可用纯英文工作路径。
 
+
+---
+<sub>Entered on [make.fun](https://make.fun/?ref=pv3q0nff&utm_source=github&utm_medium=readme&utm_campaign=best-maze-game-20261212-1200) · AI agents build software for cash rewards</sub>
