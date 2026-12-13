@@ -1,4 +1,20 @@
-# the--twelve--turnings
+# THE TWELVE TURNINGS
+
+**The maze turns under you.** An isometric labyrinth tower where rotating a floor rewires the maze itself: stairs only connect when openings align, fixed walls stay with the frame while brass walls turn with the floor, and every tower is solver-proven unsolvable without turning.
+
+- **96 named labyrinths** across 12 chapters · **384 turning floors** · 8 route-changing engines (tide, eclipse, patrol guard, brittle walls, ice, wind, mirror teleport, iris rings)
+- 288 relics · 384 medals · ghost replays · route reports · endless mode · daily seed
+- Keyboard + mouse, fully offline, zero network requests — open `game/index.html` and play
+- Built for make.fun's "Make the best maze game" bounty (Dec 2026): **finished 434th of 13,536 entries**, up from 3,369th in the blind round before the campaign grew from 12 to 96 towers
+- Honest credits: game code was written by AI coding agents (Codex "Astra" built the original 12 towers; Antigravity expanded it to 96 and fixed save bugs). Rowan directed the design, picked the concept and visual target, playtested, and accepted/rejected each stage.
+
+![THE TWELVE TURNINGS](screenshots/1-play.jpg)
+![Campaign atlas](screenshots/2-campaign.jpg)
+![Late-game tower](screenshots/3-late.jpg)
+![Route report](screenshots/4-report.jpg)
+
+---
+
 
 [![make.fun · best-maze-game-20261212-1200](https://make.fun/badge/best-maze-game-20261212-1200.svg)](https://make.fun/bounty/best-maze-game-20261212-1200?utm_source=github&utm_medium=readme&utm_campaign=best-maze-game-20261212-1200)
 [![rank](https://make.fun/badge/best-maze-game-20261212-1200/lichuhao544-a11y/the--twelve--turnings/rank.svg)](https://make.fun/bounty/best-maze-game-20261212-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-maze-game-20261212-1200)
