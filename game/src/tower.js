@@ -73,7 +73,10 @@ function tower(spec={seed:176,n:6,locks:[1,1,1],engines:[]},attempt=0){
     return list;
   }
   function move(id,key){
-    if(key==='e')return neighbors(id).find(b=>FLOOR(b)===FLOOR(id)&&Math.abs(b-id)!==1&&Math.abs(b-id)!==N)??-1;
+    if(key==='e'){
+      const m=engines.find(e=>e.kind==='mirror'&&e.floor===FLOOR(id)&&!frame(e.a,e.b)&&(e.a===id||e.b===id));
+      return m?(m.a===id?m.b:m.a):-1;
+    }
     const [x,y]=world(id),[dx,dy]=directions[key];
     for(const next of neighbors(id)){
       const f=FLOOR(id);
@@ -87,14 +90,17 @@ function tower(spec={seed:176,n:6,locks:[1,1,1],engines:[]},attempt=0){
     return -1;
   }
   function path(a,b){
+    if(a===b)return [];
     const prev=new Int16Array(4*SIZE).fill(-1), queue=[a];prev[a]=a;
     for(const id of queue){
       if(id===b){
         const route=[];
         for(let p=b;p!==a;p=prev[p])route.push(p);
         route.reverse();
-        const via=neighbors(a).find(hop=>forced(a,hop)===route[0]);
-        if(via!==undefined)route.unshift(via);
+        if(route.length){
+          const via=neighbors(a).find(hop=>forced(a,hop)===route[0]);
+          if(via!==undefined)route.unshift(via);
+        }
         return route;
       }
       for(const hop of neighbors(id)){

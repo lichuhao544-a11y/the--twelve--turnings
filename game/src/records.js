@@ -1,7 +1,25 @@
 'use strict';
-const saveKey='twelve-tower-v2';
-let records={};
-try{records=JSON.parse(localStorage.getItem(saveKey))||{};}catch{}
+const saveKey='twelve-tower-v3';
+const legacySaveKey='twelve-tower-v2';
+function loadRecords(){
+  try{
+    const raw=localStorage.getItem(saveKey);
+    if(raw)return JSON.parse(raw)||{};
+    const legacy=localStorage.getItem(legacySaveKey);
+    if(!legacy)return {};
+    const old=JSON.parse(legacy)||{},migrated={};
+    for(const [k,v] of Object.entries(old)){
+      const m=/^court-(\d+)$/.exec(k);
+      if(m){
+        const idx=Number(m[1])*TOWERS_PER_CHAPTER;
+        if(campaign[idx])migrated[campaign[idx].key]=v;
+      }else migrated[k]=v;
+    }
+    try{localStorage.setItem(saveKey,JSON.stringify(migrated));}catch{}
+    return migrated;
+  }catch{return {};}
+}
+let records=loadRecords();
 function track(){
   run.trace.push([+run.time.toFixed(3),run.id,run.m.angle.slice()]);
 }
@@ -27,8 +45,8 @@ function drawGhost(){
 }
 function finish(){
   const l=run.m.spec;
-  run.medals=[true,run.time<=run.par.time,run.steps<=run.par.steps,run.found.size===3];
-  if(fixed)return;
+  run.medals=[true,Math.floor(run.time)<=run.par.time,run.steps<=run.par.steps,run.found.size===3];
+  if(fixed||previewShot||(!l.kind&&!available(l.index)))return;
   const old=records[l.key]||{};
   const medals=run.medals.map((v,i)=>v||!!old.medals?.[i]);
   const best=!old.time||run.time<old.time;

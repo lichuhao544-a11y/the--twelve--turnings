@@ -173,7 +173,7 @@ function buildCampaign() {
       handcrafted: slot === 0,
       par: { turns: turnPar, steps: stepPar, time: timePar, minSteps },
       index: i,
-      key: 'court-' + i
+      key: 'tower-' + seed
     };
   });
 }
@@ -207,5 +207,6 @@ if (typeof module !== 'undefined') {
   campaign.TOTAL_RELICS = TOTAL_RELICS;
   campaign.TOTAL_MEDALS = TOTAL_MEDALS;
   campaign.chapterTowers = chapterTowers;
+  campaign.challenge = challenge;
   module.exports = campaign;
 }

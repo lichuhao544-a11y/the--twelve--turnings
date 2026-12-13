@@ -2,7 +2,8 @@
 const hits=[],bridgeHits=[];
 const shot=new URLSearchParams(location.search).get('shot');
 let PERIOD=12,selected=0,active=campaign[0];
-let hover=null,run,mode,scale,last=0,queued='',held='',fixed=['campaign','report','play','late'].includes(shot);
+const previewShot=['campaign','report','play','late'].includes(shot);
+let hover=null,run,mode,scale,last=0,queued='',held='',fixed=previewShot;
 function reset(spec=active){
   active=spec;selected=spec.index;PERIOD=spec.period;
   const m=tower(spec);
@@ -122,11 +123,14 @@ function resize(){
   layers.clear();render();
 }
 function command(name){
+  if(name==='sound'){sound.enable();sound.toggle();render();return;}
   fixed=false;sound.enable();
   if(navigate(name)){render();return;}
+  if(!active.kind&&!available(active.index)){
+    previousMode='play';mode='map';selected=0;held=queued='';render();return;
+  }
   if(name==='chalk'||name==='anchor')tool(name);
   else if(name==='restart')reset();
-  else if(name==='sound')sound.toggle();
   else if(mode!=='won'&&name==='pause'){
     mode=mode==='pause'?'play':'pause';held=queued='';
   }else if(mode==='play'){run.target=null;queued=name;}
@@ -183,6 +187,9 @@ canvas.addEventListener('click',e=>{
   const hit=select(e);
   if(!hit)return;
   if(hit.action)return command(hit.action);
+  if(!active.kind&&!available(active.index)){
+    fixed=false;previousMode='play';mode='map';selected=0;held=queued='';render();return;
+  }
   if(run.spin?.floor===FLOOR(hit.id))return;
   sound.enable();fixed=false;held=queued='';aim(hit.id);
 });

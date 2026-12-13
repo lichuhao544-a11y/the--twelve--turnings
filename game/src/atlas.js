@@ -6,16 +6,20 @@ function progress(i){
   if(fixed&&shot==='campaign')return i<68?[true,true,i%3!==0,i%4!==2]:[];
   return records[campaign[i]?.key]?.medals||[];
 }
-const available=i=>i===0||!!progress(i-1)[0];
+const available=i=>i===0||!!progress(i-1)[0]||!!progress(i)[0];
 const chapterOf=i=>Math.floor(Math.max(0,Math.min(campaign.length-1,i))/TOWERS_PER_CHAPTER);
 function navigate(name){
   if(name==='map'||name==='help'){
     previousMode=mode;mode=name;held=queued='';return true;
   }
-  if(name==='back'){mode=previousMode;return true;}
+  if(name==='back'){
+    if(previousMode==='play'&&!active.kind&&!available(active.index))reset(campaign[0]);
+    else mode=previousMode;
+    return true;
+  }
   if(name==='next'){
     if(active.kind==='endless')reset(challenge('endless',active.origin,active.round+1));
-    else if(active.kind||active.index===campaign.length-1){previousMode='won';mode='map';}
+    else if(active.kind||active.index===campaign.length-1||!available(active.index+1)){previousMode='won';mode='map';}
     else reset(campaign[active.index+1]);
     return true;
   }
@@ -207,7 +211,7 @@ function reportScreen(){
     label(s+' par  '+b+u,130,546+i*49,18,ink,'left');
     label(delta(a,b,u),448,546+i*49,22,a>b?coral:teal,'right');
   }
-  label(run.storageError?'Storage unavailable':fixed?'ROUTE COMPLETE':'Best time   '+stamp(records[active.key]?.time??run.time),290,690,17,gold);
+  label(run.storageError?'Storage unavailable':fixed?'ROUTE COMPLETE':previewShot?'PREVIEW ONLY':'Best time   '+stamp(records[active.key]?.time??run.time),290,690,17,gold);
   paper(534,181,982,551);
   label('Return paths',1025,236,31,ink,'center',serif);
   label('Unvisited in ivory    •    First visit in teal    •    Revisited in coral',1025,280,17,ink,'center',sans,500);

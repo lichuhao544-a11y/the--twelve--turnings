@@ -67,6 +67,11 @@ const url=pathToFileURL('game/index.html').href;
 
   await page.goto(url);
   await wait(()=>mode==='play');
+  // Clicking the tile under the player must keep steps at 0 and not pollute visits.
+  const [sx,sy]=await page.evaluate(()=>screen(run.id));
+  await click(sx,sy);
+  await page.waitForTimeout(350);
+  assert.deepEqual(await page.evaluate(()=>[run.steps,run.visits.get(run.id),run.target]),[0,1,null]);
   await press('Escape');
   await wait(()=>mode==='pause');
   await press('Escape');await press('m');await wait(()=>sound.muted);await press('m');
@@ -122,7 +127,64 @@ const url=pathToFileURL('game/index.html').href;
   await press('d');await wait(()=>mode==='play'&&active.kind==='daily');
   await press('t');await press('n');await wait(()=>active.kind==='endless');
   await press('h');await wait(()=>mode==='help');await press('Escape');
+
+  // 6. Boundary regression: time par medal matches floored display (84.8s <= 84s, 85.0s > 84s)
+  const timeBoundary=await page.evaluate(()=>{
+    reset(campaign[0]);
+    run.time=run.par.time+0.8;finish();const atFloor=run.medals[1];
+    run.time=run.par.time+1.0;finish();const over=run.medals[1];
+    return [atFloor,over];
+  });
+  assert.deepEqual(timeBoundary,[true,false]);
+
+  // 7. Boundary regression: ?shot=report and ?shot=late cannot bypass unlocks or write saves
+  const freshCtx=await browser.newContext({viewport:{width:1280,height:720},offline:true});
+  const pShot=await freshCtx.newPage();
+  pShot.on('pageerror',e=>errors.push(e.message));
+  pShot.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
+  await pShot.goto(url+'?shot=report');
+  await pShot.waitForFunction(()=>mode==='won');
+  await pShot.keyboard.press('Enter');
+  await pShot.waitForFunction(()=>mode==='map');
+  assert.deepEqual(await pShot.evaluate(()=>[active.index,available(1),localStorage.getItem('twelve-tower-v3')]),[0,false,null]);
+
+  await pShot.goto(url+'?shot=late');
+  await pShot.waitForFunction(()=>mode==='play'&&active.index===95);
+  await pShot.keyboard.press('m');
+  assert.equal(await pShot.evaluate(()=>fixed),true);
+  await pShot.keyboard.press('r');
+  await pShot.waitForFunction(()=>mode==='map');
+  assert.deepEqual(await pShot.evaluate(()=>[available(95),localStorage.getItem('twelve-tower-v3')]),[false,null]);
+
+  // 8. Boundary regression: legacy twelve-tower-v2 migrates court-0/court-1 to chapter primes cleanly
+  await pShot.goto(url);
+  await pShot.evaluate(()=>{
+    localStorage.clear();
+    localStorage.setItem('twelve-tower-v2',JSON.stringify({
+      'court-0':{medals:[true,true,true,true],time:22,steps:24,turns:3,trace:[[0,14,[0,0,0,0]]]},
+      'court-1':{medals:[true,true,true,true],time:31,steps:26,turns:4,trace:[[0,14,[0,0,0,0]]]}
+    }));
+  });
+  await pShot.reload();
+  const migrated=await pShot.evaluate(()=>({
+    sunClear:!!records[campaign[0].key]?.medals?.[0],
+    newTower2Inherited:!!records[campaign[1].key],
+    meridianClear:!!records[campaign[8].key]?.medals?.[0],
+    meridianUnlocked:available(8),
+    sundialUnlocked:available(1),
+    v3Written:!!localStorage.getItem('twelve-tower-v3')
+  }));
+  assert.deepEqual(migrated,{
+    sunClear:true,
+    newTower2Inherited:false,
+    meridianClear:true,
+    meridianUnlocked:true,
+    sundialUnlocked:true,
+    v3Written:true
+  });
+  await freshCtx.close();
+
   assert.deepEqual(errors,[]);
-  console.log('PASS offline, 12-chapter Atlas, keyboard+mouse clear on Tower 01 and new Tower 02, auto turn, crank, mute, pause, restart, no errors');
+  console.log('PASS offline, 12-chapter Atlas, keyboard+mouse clear on Tower 01 and new Tower 02, zero-step self-click, shot isolation, v2->v3 save migration, time par boundary, no errors');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
