@@ -1,5 +1,7 @@
 # THE TWELVE TURNINGS
 
+**▶ Play online: https://lichuhao544-a11y.github.io/the--twelve--turnings/game/**
+
 **The maze turns under you.** An isometric labyrinth tower where rotating a floor rewires the maze itself: stairs only connect when openings align, fixed walls stay with the frame while brass walls turn with the floor, and every tower is solver-proven unsolvable without turning.
 
 - **96 named labyrinths** across 12 chapters · **384 turning floors** · 8 route-changing engines (tide, eclipse, patrol guard, brittle walls, ice, wind, mirror teleport, iris rings)
